@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRETCH! — Grow the Word</title>
+<style>
+  :root{
+    --paper:#faf5ec; --card:#fffdf7; --ink:#2d2a26; --muted:#8a8175;
+    --accent:#e4572e; --accent-dark:#c7431f; --green:#2e933c; --green-bg:#e5f4e7;
+    --red:#c0392b; --red-bg:#fbeae8; --gold:#f2a007; --line:#e7ddcb;
+    --tile:#fff8ea; --tile-line:#e8cf9f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--paper); color:var(--ink);
+    min-height:100vh; display:flex; justify-content:center; padding:18px 12px 40px;
+  }
+  .wrap{width:100%; max-width:640px;}
+  header{text-align:center; margin-bottom:10px;}
+  h1{
+    font-family:Georgia,"Times New Roman",serif; font-size:44px; letter-spacing:2px;
+    color:var(--accent-dark);
+  }
+  h1 .bang{color:var(--gold);}
+  .tagline{color:var(--muted); font-size:15px; margin-top:2px;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px 18px 20px; box-shadow:0 4px 18px rgba(90,70,30,.08); margin-top:14px;
+  }
+  /* scoreboard */
+  .stats{display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between;}
+  .stat{flex:1 1 90px; text-align:center; background:var(--paper); border:1px solid var(--line);
+    border-radius:12px; padding:8px 4px;}
+  .stat .num{font-size:24px; font-weight:700; font-family:Georgia,serif;}
+  .stat .lab{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);}
+  .strikes .dot{display:inline-block; width:14px; height:14px; border-radius:50%;
+    border:2px solid var(--red); margin:3px 2px 0; vertical-align:middle;}
+  .strikes .dot.lost{background:var(--red);}
+  /* timer */
+  .timerbar{height:10px; background:#f0e7d3; border-radius:6px; overflow:hidden; margin:14px 0 4px;}
+  .timerfill{height:100%; width:100%; background:var(--green); border-radius:6px; transition:width .1s linear;}
+  .timerfill.low{background:var(--red);}
+  .timertext{text-align:right; font-size:12px; color:var(--muted); min-height:15px;}
+  /* chain */
+  .chainlabel{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:10px 0 6px;}
+  .chain{display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:44px;}
+  .chip{
+    font-family:Georgia,serif; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+    background:var(--tile); border:1.5px solid var(--tile-line); border-radius:10px;
+    padding:7px 10px; font-size:19px; animation:pop .25s ease;
+  }
+  .chip .new{color:var(--accent); text-decoration:underline; text-underline-offset:3px;}
+  .chip.current{border-color:var(--accent); background:#fff1e6;}
+  .arrow{color:var(--muted); font-weight:700;}
+  @keyframes pop{0%{transform:scale(.7); opacity:0;}100%{transform:scale(1); opacity:1;}}
+  .currentword{text-align:center; margin:14px 0 2px; font-size:14px; color:var(--muted);}
+  .currentword b{color:var(--ink);}
+  /* input row */
+  form{display:flex; gap:8px; margin-top:8px;}
+  input[type=text]{
+    flex:1; font-size:22px; font-family:Georgia,serif; letter-spacing:2px; text-transform:uppercase;
+    padding:12px 14px; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink);
+    outline:none; min-width:0;
+  }
+  input[type=text]:focus{border-color:var(--accent);}
+  input.shake{animation:shake .35s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+  button{
+    font:inherit; font-weight:700; border:none; border-radius:12px; cursor:pointer;
+    padding:12px 18px; background:var(--accent); color:#fff; font-size:16px;
+  }
+  button:hover{background:var(--accent-dark);}
+  button.secondary{background:#efe7d6; color:var(--ink);}
+  button.secondary:hover{background:#e5dac2;}
+  button:disabled{opacity:.45; cursor:default;}
+  .btnrow{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .btnrow button{flex:1; padding:10px 8px; font-size:14px;}
+  /* feedback */
+  .feedback{min-height:26px; text-align:center; font-size:16px; margin-top:12px; font-weight:600;}
+  .feedback.good{color:var(--green);}
+  .feedback.bad{color:var(--red);}
+  .feedback.info{color:var(--muted); font-weight:500;}
+  .delta{color:var(--green); font-weight:700;}
+  /* how to */
+  details{margin-top:16px; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
+  summary{cursor:pointer; font-weight:700; font-size:15px;}
+  details p, details li{font-size:14px; line-height:1.55; color:#4c463f;}
+  details ul{margin:8px 0 4px 18px;}
+  .example{font-family:Georgia,serif; letter-spacing:2px; font-weight:700; text-transform:uppercase;}
+  .example .new{color:var(--accent); text-decoration:underline; text-underline-offset:3px;}
+  /* game over */
+  .overlay{
+    position:fixed; inset:0; background:rgba(45,42,38,.55); display:none;
+    align-items:center; justify-content:center; padding:16px; z-index:10;
+  }
+  .overlay.show{display:flex;}
+  .panel{background:var(--card); border-radius:18px; max-width:440px; width:100%; padding:26px 24px; text-align:center;}
+  .panel h2{font-family:Georgia,serif; font-size:32px; color:var(--accent-dark); margin-bottom:6px;}
+  .panel .final{font-size:52px; font-weight:700; font-family:Georgia,serif;}
+  .panel table{width:100%; margin:14px 0 18px; border-collapse:collapse; font-size:15px;}
+  .panel td{padding:6px 4px; border-bottom:1px solid var(--line); text-align:left;}
+  .panel td:last-child{text-align:right; font-weight:700;}
+  .panel button{width:100%; font-size:18px; padding:14px;}
+  footer{text-align:center; color:var(--muted); font-size:12px; margin-top:16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>STRETCH<span class="bang">!</span></h1>
+    <div class="tagline">Grow the word — one letter at a time.</div>
+  </header>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><div class="num" id="score">0</div><div class="lab">Score</div></div>
+      <div class="stat"><div class="num" id="streak">0</div><div class="lab">Streak</div></div>
+      <div class="stat"><div class="num" id="grown">0</div><div class="lab">Words grown</div></div>
+      <div class="stat strikes"><div class="num" id="strikes"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="lab">Strikes left</div></div>
+    </div>
+
+    <div class="timerbar"><div class="timerfill" id="timerfill"></div></div>
+    <div class="timertext" id="timertext"></div>
+
+    <div class="chainlabel">Your chain</div>
+    <div class="chain" id="chain"></div>
+
+    <div class="currentword" id="currentword"></div>
+
+    <form id="playform" autocomplete="off">
+      <input type="text" id="guess" placeholder="Type the next word" aria-label="Your next word" autocapitalize="none" spellcheck="false">
+      <button type="submit" id="growbtn">Grow it</button>
+    </form>
+
+    <div class="btnrow">
+      <button type="button" class="secondary" id="hintbtn">Hint (−15 pts)</button>
+      <button type="button" class="secondary" id="newbtn">New game</button>
+    </div>
+
+    <div class="feedback info" id="feedback" aria-live="polite">Growing…</div>
+
+    <details id="howto" open>
+      <summary>How to play</summary>
+      <p style="margin-top:8px;">You start with a short word. Grow it into a word that is <b>exactly one letter longer</b> and <b>hides the old word inside it, letters in order</b> — the new letter can go anywhere:</p>
+      <p class="example" style="margin:8px 0;">pan → p<span class="new">l</span>an → plan<span class="new">e</span> → plane<span class="new">t</span></p>
+      <ul>
+        <li>Type the next word and press <b>Enter</b> (or tap <b>Grow it</b>).</li>
+        <li>You have <b>30 seconds</b> per move. A wrong word or a timeout costs a <b>strike</b> — three strikes end the run.</li>
+        <li>A word scores its <b>length squared</b>, plus <b>+2 for every word in your streak</b>.</li>
+        <li>If a word cannot grow any further, you bank a <b>+50 Maxed Out bonus</b> and get a fresh word — no strike.</li>
+        <li>Stuck? A <b>hint</b> shows a word that works, for 15 points (3 hints per run).</li>
+      </ul>
+    </details>
+  </div>
+
+  <footer>STRETCH! — a one-letter-at-a-time word game. Works fully offline.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>Run over!</h2>
+    <div>Final score</div>
+    <div class="final" id="finalscore">0</div>
+    <table>
+      <tr><td>Words grown</td><td id="sumgrown">0</td></tr>
+      <tr><td>Longest chain</td><td id="sumchain">0 words</td></tr>
+      <tr><td>Longest word</td><td id="sumword">—</td></tr>
+      <tr><td>Best streak</td><td id="sumstreak">0</td></tr>
+      <tr><td>Accuracy</td><td id="sumacc">—</td></tr>
+    </table>
+    <button type="button" id="againbtn">Play again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* The embedded dictionary: common English words, 3 to 10 letters. */
+const WORDS_CSV = "abase,abate,abbey,abbot,abhor,abide,able,abled,abode,abort,abound,about,above,abras,abreast,abridge,abroad,abrupt,absent,absorb,absurd,abuse,abuts,abuzz,abyss,acacia,academy,accede,accent,accept,access,accord,accordion,accounting,accrue,accuse,ace,acerb,ached,aches,aching,acid,acids,acidy,acing,ackee,ackees,acne,acned,acnes,acock,acold,acorn,acorns,acoust,acquire,acquit,acre,acred,acres,acrid,acrobat,acronym,across,act,acted,actin,acting,action,active,actor,actors,actress,acts,actual,actuary,actuate,acute,acutes,acutest,acyclic,acyl,acyls,adage,adages,adagio,adagios,adamant,adapt,adapts,adaxial,add,addable,addax,addaxes,added,addedly,addend,addenda,addends,adder,adders,addible,addict,addicts,adding,addition,additions,additive,additives,addle,addled,addles,addling,addorsed,addorses,addorsing,address,addresses,adds,adduce,adduced,adducent,adducer,adducers,adduces,adducing,adduct,adducted,adducting,adductor,adductors,adducts,adeem,adeemed,adeeming,adeems,adenine,adenines,adenitis,adenoid,adenoidal,adenoids,adenoma,adenomas,adenomata,adept,adepter,adeptest,adeptly,adeptness,adepts,adequacy,adequate,adhere,adhered,adherend,adherends,adherent,adherents,adherer,adherers,adheres,adhering,adhesion,adhesions,adhesive,adhesives,adhibit,adhibited,adhibiting,adhibits,adieu,adieus,adieux,adipic,adipose,adiposes,adiposis,adiposity,adipous,adit,adits,adjacent,adjective,adjectives,adjoin,adjoined,adjoining,adjoins,adjoint,adjoints,adjourn,adjourned,adjourning,adjourns,adjudge,adjudged,adjudges,adjudging,adjunct,adjunctly,adjuncts,adjure,adjured,adjurer,adjurers,adjures,adjuring,adjuror,adjurors,adjust,adjusted,adjuster,adjusters,adjusting,adjustment,adjusts,adjutant,adjutants,adjuvant,adjuvants,adland,adlands,adler,adlers,adless,adlib,adlibs,adman,admen,admin,admins,admiral,admirals,admiralty,admire,admired,admirer,admirers,admires,admiring,admiringly,admissible,admissibly,admission,admissions,admit,admits,admitted,admittedly,admitter,admitters,admitting,admix,admixed,admixes,admixing,admixt,admixture,admixtures,admonish,admonished,admonishes,admonition,admonitory,ado,adobe,adobes,adolescent,adventure,aerobics,afraid,after,afternoon,age,aged,ago,agree,aid,aide,aim,aims,air,airplane,airport,airs,airy,aisle,akin,alas,album,ale,alert,algae,algebra,alias,alien,align,alike,alive,all,alley,allow,allowed,alloy,ally,almond,almost,aloe,alone,along,aloud,alpha,already,also,altar,alter,although,alto,always,amaze,amber,amend,amid,ample,amuse,anchor,anchovy,and,angel,anger,angle,angling,angrier,angriest,angrily,angry,ankle,annex,annoy,annual,anode,another,answer,answers,ant,antarctic,ante,anti,anvil,any,anybody,anyone,apart,ape,apex,appeared,appetite,apple,apply,april,apron,apt,aqua,arc,arch,arctic,are,area,arena,argue,arid,arise,arithmetic,arm,arms,army,aroma,arose,around,arrange,array,arrow,art,artist,arts,ash,ashen,ashes,aside,ask,asked,asleep,assembly,asset,asteroid,ate,athletics,atlas,atom,atone,attack,attic,audio,audit,august,aunt,aura,aurei,author,auto,autumn,avail,avenue,avert,aviation,avid,avocado,avoid,await,awake,award,aware,awe,awful,awoke,axe,axes,axiom,axle,azure,babies,baby,baccarat,back,backgammon,bacon,bad,badge,badly,badminton,bag,bagel,baguette,bail,bait,bake,baked,baker,baking,balcony,bald,bale,ball,ballet,balloon,balm,ban,banana,band,bane,bang,banjo,bank,banking,banner,bar,barb,bard,bare,barely,barge,bark,barn,barrel,base,baseball,basement,bash,basil,bask,basket,basketball,bass,bat,bath,bathroom,bathtub,bats,battery,battle,bay,bays,beach,bead,beak,beam,bean,bear,beat,beautiful,beck,bed,bedroom,beds,bee,beef,been,beep,beer,bees,beet,before,beg,began,begin,begs,behind,believe,believed,bell,below,belt,bend,bent,berry,beside,besides,best,bet,bets,better,between,bias,biathlon,bib,bibs,bicycle,bid,bide,bids,big,bigger,biggest,bike,bile,bill,billion,bin,bind,binge,bingo,bins,biology,bird,birth,birthday,bit,bite,bites,biting,bits,black,blackberry,blackjack,blanket,blew,blind,blink,blip,blob,blog,blood,blot,blow,blue,blueberry,blur,boar,boat,bobsled,body,boil,bold,bolt,bomb,bond,bone,bong,book,boom,boon,boost,boot,border,bore,born,boss,both,bottle,bottom,bought,boulder,boulevard,boundary,bout,bow,bowl,bows,box,boxing,boy,boys,brag,brain,brake,bran,bras,brat,brave,bravely,braver,bravest,bread,break,breakfast,breaking,breaks,breathe,bred,breeze,brew,bridge,brie,brig,bright,brighten,brighter,brightest,brim,bring,brink,brisk,broaden,broccoli,broil,broke,broken,bronze,brood,brook,broom,broth,brother,brothers,brought,brow,brownie,brush,brushes,brushing,brute,buck,bucket,buds,buff,bugs,build,building,builds,built,bulb,bulk,bull,bump,bun,bunch,bunk,buns,bunt,buoy,burden,burn,burp,burr,bury,bus,bush,busier,busiest,business,businesses,bust,busy,but,butt,butter,butterfly,button,buy,buys,buzz,byte,cab,cabbage,cabinet,cable,cabs,cafe,cage,cake,calendar,calf,call,calm,calmer,calmest,came,camel,camera,camp,camping,can,candle,candy,cane,canoe,canoeing,cans,cant,canyon,cap,cape,cappuccino,caps,captain,capture,car,caramel,card,care,carefully,carelessly,carnival,carp,carpet,carriage,carries,carrot,carry,carrying,cars,cart,carton,case,cash,cask,cast,castle,cat,catch,catches,catching,cats,caught,cave,cede,ceil,ceiling,cell,cellar,cello,cent,center,central,certain,certainly,certainty,cess,chain,chair,chalk,challenge,champ,champagne,changed,chant,chaos,chap,chapter,char,chard,charger,charity,chart,chase,chases,chasing,chat,cheap,cheaper,cheapest,cheat,check,checkers,cheek,cheer,cheese,chef,chemistry,cherry,chess,chest,chestnut,chew,chewing,chews,chic,chicken,chief,child,children,chill,chime,chin,chip,chit,chive,chocolate,choir,choke,choose,chop,chord,chore,chose,chosen,chow,christen,chuck,chug,chum,church,churn,chute,cider,cigar,cinema,cinnamon,circle,circus,cite,city,civic,civil,clad,claim,clam,clamp,clan,clang,clank,clap,clarinet,clash,clasp,class,claw,clay,clean,cleaner,cleanest,cleaning,cleans,clear,cleft,clerk,cleverness,click,cliff,climb,climbing,clinch,cling,clink,clip,cloak,clock,clog,clone,close,closed,closes,closet,closing,cloth,cloud,clout,clove,clown,club,clue,clump,clung,coach,coal,coast,coastal,coat,coax,cobalt,cock,coco,coconut,cod,coda,code,coffee,cog,cogs,coil,coin,coke,cola,cold,colder,coldest,college,color,colors,colour,colours,colt,coma,comb,come,comedy,comet,comfort,comfy,comic,comma,command,commerce,community,companies,company,compass,compete,computer,con,concert,cone,conference,confidence,conga,conquer,cons,considered,contest,continent,continued,control,cook,cooked,cookie,cooking,cool,cooler,coolest,coop,cop,cope,copper,cops,copy,coral,cord,core,cork,corn,corner,corridor,cost,cosy,cots,cotton,couch,cough,could,count,counter,country,county,coupe,couple,course,court,cousin,cove,cover,covet,cow,cowl,cows,coy,cozy,crab,craft,crag,cram,cramp,crane,crank,craps,crash,crate,crave,crawl,craze,crazy,creak,cream,created,creed,creek,creep,crepe,crept,crest,crew,crib,crick,cricket,cried,crier,cries,crime,crimp,crisp,croak,crock,croissant,crone,crook,croon,crop,cross,crosswalk,crossword,crow,crowd,crown,crude,cruel,crueler,cruelest,cruelly,crumb,crunch,crush,crust,crux,cry,crying,crystal,cub,cube,cubs,cucumber,cue,cued,cues,cuff,cull,cult,cup,cupboard,cupcake,cups,curb,curd,cure,curl,curling,currently,curry,curse,curt,curtain,curve,cusp,custard,cut,cute,cuts,cutting,cyan,cycle,cycling,cylinder,cyst,dab,dabs,dace,dad,daft,daily,dairy,daisy,dale,dam,dams,dance,dancer,dancing,dandy,dane,dang,dangerous,dank,dare,dark,darken,darker,darkest,darn,dart,dash,data,date,daughter,daughters,dawn,day,days,daze,dead,deaden,deaf,deal,dealt,dean,dear,death,debate,debit,debt,debug,debut,decal,decathlon,decay,december,decide,decided,deck,decor,decoy,deed,deem,deep,deepen,deer,default,defeat,defect,defend,defer,defy,degree,delay,deli,delight,dell,delta,delve,demand,demise,demo,demon,den,denim,dense,dent,dentistry,deny,depart,dependence,depth,derby,describe,desert,design,desire,desk,detach,detail,detect,deter,detest,detour,deuce,device,devil,devise,devote,devout,dew,dial,diamond,diary,dice,did,die,died,dies,diet,differ,different,difficult,dig,digging,digs,dike,diligence,dill,dilute,dim,dime,dims,dine,ding,dingy,dining,dinner,diode,dip,dire,direct,dirge,dirk,dirt,dirtier,dirtiest,dirty,disagree,disc,disco,discover,discus,discuss,dish,disk,dismal,district,ditch,ditto,ditty,diva,dive,divide,diving,divorce,dizzy,doc,dock,doctor,doctors,dodge,dodgy,doer,does,doff,dog,doge,dogged,doggy,dogma,dogs,doings,dole,doll,dolly,dolphin,domain,dome,dominoes,donate,done,dongle,donkey,donor,donut,doom,door,dope,dorm,dorsal,dose,dosed,doses,dot,dots,dotted,double,doubt,dough,douse,dove,down,downstairs,downy,dowry,doze,dozed,dozen,drab,draft,drag,drain,drake,drama,drank,drape,draughts,draw,drawer,drawing,drawl,drawn,draws,dread,dream,dreaming,dreams,dreamt,dress,dresses,dressing,drew,dried,drier,dries,driest,drift,drill,drink,drip,drive,driver,drivers,drives,driving,droll,drone,drool,droop,drop,drops,dross,drove,drown,drowse,drowsy,drub,drudgery,drug,drum,drunk,druse,dry,dryad,dryer,dryly,dual,dub,dubs,duck,ducks,duct,dude,dudes,due,duel,dues,duet,duff,dug,duke,dull,duller,dullest,duly,dumb,dummy,dump,dumps,dune,dunes,dung,dunk,duns,duos,dupe,duped,duper,dupes,durian,during,dusk,dusky,dust,dusty,dutch,duties,dutiful,duty,duvet,dwarf,dwarfs,dwell,dwelt,dwine,dyad,dyads,dye,dyed,dyeing,dyer,dyers,dyes,dying,dyke,dykes,dynamic,dynamo,dynast,dyne,dynes,dyslexia,each,eagle,ear,earn,earth,ease,easier,easiest,east,easy,eat,economics,edge,eel,effort,egg,eggplant,ego,eight,eighteen,eighth,eighty,elbow,elephant,eleven,elf,elk,elm,emerald,emptier,emptiest,empty,end,engine,enjoy,envelope,equal,equator,era,eraser,escape,espresso,eve,even,evening,every,everybody,everyone,everything,ewe,exam,example,examples,exercise,exertion,expect,expected,expensive,explain,explore,export,eye,face,fact,factory,facts,fairly,faith,fake,falcon,fall,false,family,fan,far,farm,farmer,farmers,farming,fast,fasten,fat,father,fathers,fatten,faucet,fear,feast,feather,february,fed,fee,feel,feeling,feels,fell,felt,fence,ferry,festival,few,fewer,field,fifteen,fifth,fifty,fig,fight,film,fin,finance,finch,find,fine,finer,finest,finger,finish,fir,fire,first,fish,fishes,fishing,fit,five,fix,fixes,fixing,flag,flatten,flavor,flee,flew,flies,flint,floor,flu,flute,fly,flying,fog,follow,followed,following,follows,folly,food,foot,football,for,force,forces,forest,forever,forget,fork,forty,found,fountain,four,fourteen,fourth,fox,frame,free,freedom,freer,freest,freeway,friday,friend,friends,frighten,frog,front,frontier,frost,froze,frozen,fry,full,fuller,fullest,fully,fun,funnier,funniest,funny,fur,gag,gal,galaxy,game,gap,garage,garden,gardening,garlic,gas,gate,gave,gear,gem,general,generally,genius,gently,geography,geometry,get,gift,gig,gin,giraffe,give,glacier,glad,gladden,gladly,glass,glasses,glisten,globe,glove,goal,goat,god,gold,golden,golf,gone,good,goose,got,govern,government,gps,grace,grade,gradually,gram,grandma,grandpa,granite,grape,gravel,great,greater,greatest,green,grew,ground,group,grow,growing,grows,guard,guest,guitar,gum,gun,gut,guy,gym,gymnastics,had,hair,half,hall,hallway,ham,hamburger,hammer,hand,handle,happened,happier,happiest,happily,happy,harbor,hard,harden,harder,hardest,hardly,harmonica,harp,has,hasten,hat,hate,hates,hating,hawk,hay,hazelnut,head,headphone,health,healthier,healthiest,healthy,hear,heard,hearing,hears,heart,heather,heaven,heavier,heaviest,heavy,held,helicopter,hell,help,hen,heptathlon,her,herb,heron,herring,hey,hid,hidden,hide,highjump,highway,hiking,hill,him,hip,his,history,hit,hits,hitting,hockey,hoe,hog,hold,holiday,home,homework,honey,hood,hook,hop,hope,hopes,hoping,horizon,horn,horse,hospital,hot,hotel,hotter,hottest,hour,house,how,however,hub,hue,hug,huge,hum,hundred,hunger,hungrier,hungriest,hungry,hunt,hunting,hunts,hurdles,hurry,husband,husbands,hut,ice,icecream,icehockey,idea,idleness,ignorance,ill,image,imagine,import,important,inch,included,indoor,industry,ink,inn,inside,insurance,intend,iron,island,its,ivory,ivy,jacket,jade,jail,jam,january,jar,javelin,jaw,jelly,jet,jewel,jigsaw,job,jog,jogging,jokingly,jot,journey,joy,judge,judo,jug,juggling,juice,july,jump,jumped,jumping,june,jungle,jupiter,just,kangaroo,karate,kayak,kayaking,keep,keg,kelp,kept,kettle,key,keyboard,kick,kicking,kicks,kid,killed,kilo,kin,kind,kinder,kindest,kindly,king,kit,kitchen,kite,kiwi,knee,knelt,knew,knife,know,knowing,knowledge,knows,kungfu,lab,labor,lad,lag,lake,lamb,lamp,land,lane,lap,laptop,large,largely,larger,largest,last,laugh,laughing,laughs,lava,law,laws,lawyer,lay,lazier,laziest,lazy,lead,leaden,leader,leaders,leading,leads,leapt,learn,learned,learning,learns,least,leather,lecture,led,left,leg,leisure,lemon,lemonade,lengthen,lent,leone,less,lesson,let,letter,lettuce,level,lever,liberty,library,lid,lie,life,lift,lifting,lifts,light,lighten,lighter,lightest,lightning,lights,like,likes,liking,line,lion,lip,listen,listening,listens,lit,liter,little,lived,living,lizard,loan,lobster,local,lock,log,long,longer,longest,longjump,look,looking,looks,lose,lost,lot,lots,lottery,loud,louder,loudest,loudly,love,loved,lovelier,loveliest,lovely,loves,loving,low,luge,lunch,mackerel,mad,madden,made,magic,mahjong,mail,mainly,make,makes,making,man,manage,manager,mandolin,mango,many,map,mar,marathon,marble,march,marionette,mark,market,marketing,mars,mast,mat,match,math,may,maybe,meadow,meal,meant,meanwhile,measure,medicine,meditation,meeting,melon,member,members,memory,men,mercury,met,metal,meteor,meter,metro,microphone,microscope,mid,middle,midnight,mile,milk,milkshake,million,mime,mind,mining,mint,minute,mirage,mirror,mist,mister,mix,mob,mobile,moisten,mom,monday,money,monkey,month,months,moon,mop,more,moreover,morning,mornings,mosque,most,mostly,mother,mothers,motor,motorcycle,mountain,mouse,mouth,move,moved,movie,much,mud,muffin,mug,museum,mushroom,music,mussel,nag,nail,name,nap,narrow,narrower,narrowest,national,natural,nature,natures,nearly,neck,need,needing,needs,neighbor,nephew,neptune,net,never,new,newer,newest,news,next,nice,nicer,nicest,nickel,niece,night,nights,nine,nineteen,ninety,ninth,nip,nobody,nod,noise,noisy,none,noon,nor,normally,north,nose,not,notebook,novel,november,now,number,nurse,nurses,nursing,nut,oak,oasis,oat,obey,occupation,ocean,october,octopus,odd,off,offered,office,officer,offices,often,oil,oiler,old,older,oldest,one,onion,only,opal,open,opened,opening,opens,opera,opt,orange,orb,orchestra,order,ore,organ,organize,other,otherwise,ouija,ounce,our,out,outdoor,outlet,outside,over,overhead,owl,own,oxen,oyster,package,pad,page,paid,pail,paint,painter,painting,paints,pair,pal,palace,pan,pancake,pants,paper,par,parachute,parade,parcel,park,parrot,part,partly,parts,party,passed,pasta,pat,path,patio,paw,pay,pea,peace,peach,peacock,peak,peanut,pear,pearl,pebble,pedal,peg,pen,pencil,penguin,peninsula,pentathlon,people,pep,pepper,per,perch,perhaps,person,pet,pew,pharmacy,phone,photo,photograph,physics,piano,picked,picnic,picture,pie,piece,pig,pigeon,pike,pilates,pillow,pilot,pin,pineapple,pingpong,pit,pizza,place,places,plain,plan,plane,planet,plant,planting,plants,plastic,plate,plateau,play,played,player,players,playing,pleasure,pliers,plug,plum,pluto,ply,pocket,pod,poem,poet,poetry,point,points,poison,poker,polevault,police,polite,politely,politer,politest,politics,pond,pool,poor,poorer,poorest,pop,porch,pork,port,possibly,post,postcard,poster,pot,potato,pound,power,powers,prairie,prayer,prefer,prepare,present,presently,pretty,price,priest,prince,princess,printer,prison,prize,pro,probably,problem,problems,profession,program,programs,propeller,prose,protect,proud,prouder,proudest,province,pub,pudding,pull,pulled,pulling,pulls,pumpkin,pun,pup,pupil,puppet,purple,pursue,push,pushes,pushing,put,puzzle,pyramid,quarter,queen,question,questions,quick,quicken,quickly,quiet,quieter,quietest,quietly,quite,quiz,rabbit,race,radar,radio,raft,rafting,rag,railway,rain,rainbow,raise,raised,rake,ram,ran,rap,rapidly,rarely,raspberry,rat,rather,raven,raw,ray,reached,react,read,reader,readier,readiest,reading,reads,ready,real,really,reason,recently,recommend,rectangle,red,redden,ref,region,relax,relay,release,reliance,relish,remained,remember,remembered,reported,repose,request,require,required,rescue,rest,restaurant,rested,resting,retail,reward,rib,rice,rich,richer,richest,rid,riddle,ride,rides,ridge,riding,rig,right,rim,ring,rip,rise,risk,river,road,roate,rob,robin,rock,rocket,rod,rode,roof,room,rope,rosemary,rot,rough,rougher,roughest,roulette,row,rowing,rows,rub,rubber,ruby,rude,rudely,ruder,rudest,rug,rugby,rule,ruler,rum,run,running,rural,rut,rye,sad,sadden,sadder,saddest,sadly,safe,safer,safest,sag,sage,said,sail,sailing,sailor,sails,salad,sale,sales,salmon,salt,same,sand,sandwich,sang,sap,sardine,sat,satellite,saturday,saturn,sauce,sausage,saute,savanna,save,savor,saw,saxophone,say,scallop,scanner,scarcely,scarf,scholar,school,science,scooter,score,screen,screw,sea,search,season,seat,seaweed,second,see,seeing,seek,sees,seldom,sell,seminar,send,sent,sentence,september,serious,seriously,serve,served,service,services,set,seven,seventeen,seventh,seventy,several,sew,shade,shake,shampoo,shark,sharp,sharpen,sharper,sharpest,she,sheep,shelf,shell,shelves,ship,shipping,shirt,shoe,shoot,shop,shopping,shore,short,shorten,shorter,shortest,shotput,shoulder,shout,shouting,shouts,shovel,show,shower,shrimp,shut,shy,shyer,shyest,sick,sicken,sicker,sickest,side,sidewalk,sign,signal,silence,silent,silently,silk,sillier,silliest,silly,silver,simple,simpler,simplest,sin,since,sing,singer,singers,singing,single,sink,sip,sir,sis,sister,sisters,sit,six,sixteen,sixth,sixty,skating,skeleton,ski,skiing,skill,skin,skirt,sky,slate,slavery,sled,sleep,sleeping,sleigh,slept,slope,sloth,slow,slowly,slump,sly,small,smaller,smallest,smartphone,smell,smelling,smells,smile,smiles,smiling,smooth,smoother,smoothest,smoothie,snack,snail,snake,snare,sneeze,snow,soap,sob,soccer,sock,socket,sod,soda,soft,softball,soften,softer,softest,softly,soil,sold,soldier,solution,some,somebody,someone,something,sometimes,son,song,sons,soul,sound,sounds,soup,south,sow,soy,spa,spaghetti,sparrow,speak,speaker,speaking,speaks,speech,spend,spent,sphere,spice,spider,spinach,spirit,spoke,spoken,spoon,sport,spring,sprint,spy,square,squid,stable,staircase,stairs,stamp,stand,star,start,state,station,stayed,steak,steel,steering,steppe,still,stolen,stomach,stone,stood,stop,stopped,store,stork,storm,story,straighten,stranger,strawberry,stream,street,strengthen,strong,stronger,strongest,struggle,student,students,studies,study,studying,stupidity,sty,sub,subject,submarine,submit,suburban,subway,sudden,suddenly,sudoku,sue,sugar,suggest,suggested,sum,summer,summit,sun,sunday,supper,support,suppose,sure,surely,surface,surfing,surgery,surprise,surrender,suspicion,swallow,swam,swan,sweeten,swept,swiftly,swim,swimming,switch,system,systems,tab,table,tablet,tad,taekwondo,tag,taiga,tail,take,tale,talent,talk,talking,talks,tall,taller,tallest,tan,tap,tar,target,taste,tastes,tasting,taught,tax,taxi,tea,teach,teacher,teachers,teaches,teaching,team,teapot,tee,telephone,telescope,television,tell,temple,ten,tennis,tenth,tequila,terrace,territory,test,the,theater,therefore,thick,thicken,thicker,thickest,thin,think,thinking,thinks,thinner,thinnest,third,thirst,thirstier,thirstiest,thirsty,thirteen,thirty,though,thought,thousand,three,through,throw,throwing,throws,thumb,thunder,thursday,thyme,tic,ticket,tide,tie,tiger,tighten,time,tin,tiny,tip,tire,tired,today,toe,together,toil,toilet,told,tom,tomato,tomorrow,ton,tongue,too,took,tooth,toothbrush,toothpaste,top,topaz,tore,tot,touch,touches,touching,tour,tow,towel,tower,town,toy,trade,traffic,tragedy,trail,train,tram,transport,trap,trapping,traps,travel,trekking,triangle,triathlon,trivia,trombone,tropic,trout,truck,true,truly,trumpet,trunk,trust,truth,try,tub,tuesday,tug,tuna,tundra,tunnel,turkey,turn,turtle,twelve,twenty,two,ugly,ukulele,umbrella,uncle,under,understand,understood,universe,university,until,upstairs,urban,use,usually,vacation,valley,value,van,vanilla,vat,veal,venison,venus,verse,very,vet,via,victory,video,village,violin,visit,visitor,vixen,vodka,voice,volcano,volleyball,vow,voyage,wad,waffle,wag,wagon,wait,waited,wake,waked,waking,walk,walked,walking,wall,walnut,wan,want,wanting,wants,war,warehouse,warm,warmer,warmest,wars,was,wash,washes,washing,watch,watched,watches,watching,water,waterfall,watermelon,wave,wax,waxen,way,weak,weaken,weaker,weakest,wealth,wear,wearing,wears,weather,web,wed,wednesday,wee,week,weekend,weeks,weigh,well,went,wept,west,wet,wetter,wettest,whale,whatever,wheat,wheel,when,whenever,where,wherever,which,while,whisky,whisper,white,who,whoever,whole,wholesale,why,wide,widen,wider,widest,wife,wig,win,wind,window,wine,wing,wink,winter,wire,wisdom,wish,wishes,wishing,wit,wives,woke,wolf,woman,women,won,wonder,wonderful,wood,wooden,wool,woolen,word,words,wore,work,worked,worker,workers,working,workshop,world,worm,worse,worst,wrench,wrestling,write,writer,writers,writes,writing,wrong,wrote,yacht,yak,yam,yap,yard,yawn,yea,year,years,yen,yes,yesterday,yet,yield,yip,yoga,yogurt,you,young,younger,youngest,zap,zebra,zen,zenith,zero,zinc,zip,zoo";
+const SEEDS = ["cue", "cut", "die", "rid", "ace", "ale", "all", "art", "can", "con", "cop", "dig", "ear", "fin", "hut", "ice", "pan", "par", "pat", "pea", "tin"];
+
+/* === CORE LOGIC START === */
+const MOVE_SECONDS = 30;
+const MAX_STRIKES = 3;
+const MAX_HINTS = 3;
+const HINT_COST = 15;
+const MAXED_BONUS = 50;
+
+const WORD_SET = new Set(WORDS_CSV.split(","));
+const WORDS_BY_LEN = {};
+for (const w of WORD_SET) {
+  if (!WORDS_BY_LEN[w.length]) WORDS_BY_LEN[w.length] = [];
+  WORDS_BY_LEN[w.length].push(w);
+}
+
+/* True when every letter of `small` appears inside `big`, in order. */
+function isSubsequence(small, big) {
+  let i = 0;
+  for (let j = 0; j < big.length && i < small.length; j++) {
+    if (big[j] === small[i]) i++;
+  }
+  return i === small.length;
+}
+
+/* Index of the one letter in `big` that is not part of the subsequence match
+   of `small` (the letter the player added). Assumes big is exactly one letter
+   longer and isSubsequence(small, big) is true. */
+function insertedIndex(small, big) {
+  let i = 0;
+  for (let j = 0; j < big.length; j++) {
+    if (i < small.length && big[j] === small[i]) i++;
+    else return j;
+  }
+  return big.length - 1;
+}
+
+/* All dictionary words that can legally follow `word`. */
+function findExtensions(word) {
+  const next = WORDS_BY_LEN[word.length + 1] || [];
+  const out = [];
+  for (const cand of next) if (isSubsequence(word, cand)) out.push(cand);
+  return out;
+}
+
+/* Validate a guess against the current word.
+   Returns {ok:true} or {ok:false, reason} where reason is one of
+   "empty", "bad-chars", "wrong-length", "not-a-word", "missing-letters". */
+function validateMove(current, rawGuess) {
+  const guess = String(rawGuess || "").trim().toLowerCase();
+  if (!guess) return { ok: false, reason: "empty" };
+  if (!/^[a-z]+$/.test(guess)) return { ok: false, reason: "bad-chars" };
+  if (guess.length !== current.length + 1)
+    return { ok: false, reason: "wrong-length", guess };
+  if (!WORD_SET.has(guess)) return { ok: false, reason: "not-a-word", guess };
+  if (!isSubsequence(current, guess))
+    return { ok: false, reason: "missing-letters", guess };
+  return { ok: true, guess };
+}
+
+/* Points for a successful grow: length squared plus a streak bonus.
+   `streakBefore` is the number of consecutive successful grows before this one. */
+function scoreFor(newLength, streakBefore) {
+  return newLength * newLength + 2 * streakBefore;
+}
+/* === CORE LOGIC END === */
+
+/* ---------- UI ---------- */
+const $ = (id) => document.getElementById(id);
+const els = {
+  score: $("score"), streak: $("streak"), grown: $("grown"), strikes: $("strikes"),
+  timerfill: $("timerfill"), timertext: $("timertext"), chain: $("chain"),
+  currentword: $("currentword"), form: $("playform"), guess: $("guess"),
+  growbtn: $("growbtn"), hintbtn: $("hintbtn"), newbtn: $("newbtn"),
+  feedback: $("feedback"), overlay: $("overlay"),
+  finalscore: $("finalscore"), sumgrown: $("sumgrown"), sumchain: $("sumchain"),
+  sumword: $("sumword"), sumstreak: $("sumstreak"), sumacc: $("sumacc"),
+  againbtn: $("againbtn"), howto: $("howto")
+};
+
+let S = null;
+let timerId = null;
+
+function newState() {
+  return {
+    score: 0, streak: 0, bestStreak: 0, strikes: 0, hints: MAX_HINTS,
+    grown: 0, attempts: 0, chain: [], bestChain: 0, longestWord: "",
+    timeLeft: MOVE_SECONDS, over: false, seedIndex: Math.floor(Math.random() * SEEDS.length)
+  };
+}
+
+function current() { return S.chain[S.chain.length - 1]; }
+
+function chipHTML(word, prev, isCurrent) {
+  let inner = "";
+  if (prev) {
+    const idx = insertedIndex(prev, word);
+    inner = word.slice(0, idx) + '<span class="new">' + word[idx] + "</span>" + word.slice(idx + 1);
+  } else inner = word;
+  return '<span class="chip' + (isCurrent ? " current" : "") + '">' + inner + "</span>";
+}
+
+function render() {
+  els.score.textContent = S.score;
+  els.streak.textContent = S.streak;
+  els.grown.textContent = S.grown;
+  let dots = "";
+  for (let i = 0; i < MAX_STRIKES; i++)
+    dots += '<span class="dot' + (i < S.strikes ? " lost" : "") + '"></span>';
+  els.strikes.innerHTML = dots;
+  let html = "";
+  for (let i = 0; i < S.chain.length; i++) {
+    if (i > 0) html += '<span class="arrow">&rarr;</span>';
+    html += chipHTML(S.chain[i], i > 0 ? S.chain[i - 1] : null, i === S.chain.length - 1);
+  }
+  els.chain.innerHTML = html;
+  const cur = current();
+  els.currentword.innerHTML = "Grow <b>" + cur.toUpperCase() + "</b> into a " +
+    (cur.length + 1) + "-letter word that hides it inside, in order.";
+  els.hintbtn.textContent = "Hint (−" + HINT_COST + " pts, " + S.hints + " left)";
+  els.hintbtn.disabled = S.over || S.hints <= 0;
+  els.guess.disabled = S.over;
+  els.growbtn.disabled = S.over;
+  const pct = Math.max(0, (S.timeLeft / MOVE_SECONDS) * 100);
+  els.timerfill.style.width = pct + "%";
+  els.timerfill.className = "timerfill" + (S.timeLeft <= 8 ? " low" : "");
+  els.timertext.textContent = S.over ? "" : Math.ceil(S.timeLeft) + "s";
+}
+
+function say(msg, kind) {
+  els.feedback.className = "feedback " + (kind || "info");
+  els.feedback.innerHTML = msg;
+}
+
+function startTimer() {
+  stopTimer();
+  S.timeLeft = MOVE_SECONDS;
+  timerId = setInterval(() => {
+    if (S.over) { stopTimer(); return; }
+    S.timeLeft -= 0.1;
+    if (S.timeLeft <= 0) { onTimeout(); return; }
+    render();
+  }, 100);
+}
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+function dealSeed(message) {
+  const seed = SEEDS[S.seedIndex % SEEDS.length];
+  S.seedIndex++;
+  S.chain = [seed];
+  if (S.chain.length > S.bestChain) S.bestChain = S.chain.length;
+  if (message) say(message, "info");
+  render();
+  startTimer();
+  els.guess.value = "";
+  els.guess.focus();
+}
+
+function startGame() {
+  S = newState();
+  els.overlay.className = "overlay";
+  say("Grow the seed word — one letter at a time!", "info");
+  dealSeed();
+}
+
+function endGame() {
+  S.over = true;
+  stopTimer();
+  render();
+  els.finalscore.textContent = S.score;
+  els.sumgrown.textContent = S.grown;
+  els.sumchain.textContent = S.bestChain + (S.bestChain === 1 ? " word" : " words");
+  els.sumword.textContent = S.longestWord ? S.longestWord.toUpperCase() + " (" + S.longestWord.length + ")" : "—";
+  els.sumstreak.textContent = S.bestStreak;
+  els.sumacc.textContent = S.attempts ? Math.round((S.grown / S.attempts) * 100) + "%" : "—";
+  els.overlay.className = "overlay show";
+}
+
+function addStrike(whyMsg) {
+  S.streak = 0;
+  S.strikes++;
+  render();
+  if (S.strikes >= MAX_STRIKES) {
+    say(whyMsg + " That's three strikes — run over!", "bad");
+    setTimeout(endGame, 650);
+    stopTimer();
+  } else {
+    say(whyMsg + " Strike " + S.strikes + " of " + MAX_STRIKES + ".", "bad");
+    startTimer();
+  }
+}
+
+function onTimeout() {
+  if (S.over) return;
+  S.attempts++;
+  addStrike("Time's up — <b>" + current().toUpperCase() + "</b> stays ungrown.");
+}
+
+function onGrow(raw) {
+  if (S.over) return;
+  const res = validateMove(current(), raw);
+  if (res.reason === "empty") { els.guess.focus(); return; }
+  S.attempts++;
+  if (!res.ok) {
+    els.guess.classList.remove("shake");
+    void els.guess.offsetWidth;
+    els.guess.classList.add("shake");
+    const cur = current().toUpperCase();
+    const g = (res.guess || "").toUpperCase();
+    let msg;
+    if (res.reason === "bad-chars") msg = "Letters only, please — no spaces or symbols.";
+    else if (res.reason === "wrong-length")
+      msg = "<b>" + g + "</b> has " + res.guess.length + " letters — grow <b>" + cur +
+            "</b> to exactly " + (current().length + 1) + ".";
+    else if (res.reason === "not-a-word")
+      msg = "<b>" + g + "</b> is not in the game's dictionary.";
+    else
+      msg = "<b>" + g + "</b> does not hide <b>" + cur + "</b> inside it, in order.";
+    addStrike(msg);
+    els.guess.select();
+    return;
+  }
+  const pts = scoreFor(res.guess.length, S.streak);
+  S.score += pts;
+  S.streak++;
+  if (S.streak > S.bestStreak) S.bestStreak = S.streak;
+  S.grown++;
+  S.chain.push(res.guess);
+  if (S.chain.length > S.bestChain) S.bestChain = S.chain.length;
+  if (res.guess.length > S.longestWord.length) S.longestWord = res.guess;
+  els.guess.value = "";
+  render();
+  const exts = findExtensions(res.guess);
+  if (exts.length === 0) {
+    S.score += MAXED_BONUS;
+    render();
+    say("<b>" + res.guess.toUpperCase() + "</b> cannot grow any further — Maxed Out! " +
+        '<span class="delta">+' + MAXED_BONUS + " bonus</span>. Fresh word coming up…", "good");
+    stopTimer();
+    setTimeout(() => { if (!S.over) dealSeed(); }, 1600);
+  } else {
+    say("<b>" + res.guess.toUpperCase() + "</b> — nice grow! " +
+        '<span class="delta">+' + pts + " pts</span>" +
+        (S.streak >= 3 ? " Streak x" + S.streak + "!" : ""), "good");
+    startTimer();
+  }
+  els.guess.focus();
+}
+
+function onHint() {
+  if (S.over || S.hints <= 0) return;
+  const exts = findExtensions(current());
+  if (!exts.length) return;
+  S.hints--;
+  S.score = Math.max(0, S.score - HINT_COST);
+  const pick = exts[Math.floor(Math.random() * exts.length)];
+  render();
+  say("Hint: <b>" + pick.toUpperCase() + "</b> works — it hides <b>" +
+      current().toUpperCase() + "</b> inside it.", "info");
+  els.guess.focus();
+}
+
+els.form.addEventListener("submit", (e) => { e.preventDefault(); onGrow(els.guess.value); });
+els.hintbtn.addEventListener("click", onHint);
+els.newbtn.addEventListener("click", startGame);
+els.againbtn.addEventListener("click", startGame);
+document.addEventListener("keydown", (e) => {
+  if (S && !S.over && e.key !== "Enter" && document.activeElement !== els.guess &&
+      !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) els.guess.focus();
+});
+
+startGame();
+</script>
+</body>
+</html>
